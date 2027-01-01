@@ -1,0 +1,241 @@
+/* =====================================================================
+   PT. SUMA MIGAS MANDIRI - Executive High-Density SPBU ERP Stylesheet
+   Compact Typography | Tabular Numbers | Crisp Print Support
+   ===================================================================== */
+
+:root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    background-color: #f1f5f9;
+    color: #0f172a;
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.font-mono,
+.num-cell {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.35);
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.6);
+}
+
+/* Compact ERP Card */
+.erp-card {
+    background: #ffffff;
+    border: 1px solid rgba(203, 213, 225, 0.85);
+    border-radius: 0.625rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.erp-card-header {
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: linear-gradient(to right, #f8fafc, #ffffff);
+    border-top-left-radius: 0.625rem;
+    border-top-right-radius: 0.625rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+/* High-density ERP Table */
+.erp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+.erp-table thead th {
+    background-color: #f8fafc;
+    color: #475569;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.45rem 0.55rem;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+}
+
+.erp-table tbody td {
+    padding: 0.4rem 0.55rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.erp-table tbody tr:hover {
+    background-color: rgba(240, 249, 255, 0.65);
+}
+
+.erp-table tfoot td,
+.erp-table tfoot th {
+    padding: 0.45rem 0.55rem;
+    font-weight: 700;
+    border-top: 1.5px solid #cbd5e1;
+}
+
+/* Compact Form Inputs */
+.erp-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #475569;
+    margin-bottom: 0.2rem;
+}
+
+.erp-input,
+.erp-select {
+    width: 100%;
+    height: 2rem;
+    padding: 0.25rem 0.55rem;
+    font-size: 11.5px;
+    color: #0f172a;
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.375rem;
+    transition: all 0.15s ease;
+}
+
+.erp-input:focus,
+.erp-select:focus {
+    outline: none;
+    background-color: #ffffff;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2.5px rgba(2, 132, 199, 0.14);
+}
+
+.erp-input[readonly] {
+    background-color: #e2e8f0;
+    color: #334155;
+    cursor: not-allowed;
+}
+
+/* Compact Buttons */
+.erp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.75rem;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 0.375rem;
+    transition: all 0.15s ease;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.erp-btn-primary {
+    background: linear-gradient(135deg, #0284c7, #1d4ed8);
+    color: #ffffff;
+    box-shadow: 0 1px 2px rgba(29, 78, 216, 0.25);
+}
+.erp-btn-primary:hover {
+    filter: brightness(1.08);
+}
+
+.erp-btn-emerald {
+    background: linear-gradient(135deg, #059669, #047857);
+    color: #ffffff;
+}
+.erp-btn-emerald:hover {
+    filter: brightness(1.08);
+}
+
+.erp-btn-danger {
+    background: #fef2f2;
+    color: #be123c;
+    border: 1px solid #fecdd3;
+}
+.erp-btn-danger:hover {
+    background: #be123c;
+    color: #ffffff;
+}
+
+.erp-btn-ghost {
+    background: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+.erp-btn-ghost:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+/* Badges */
+.erp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.12rem 0.45rem;
+    font-size: 9.5px;
+    font-weight: 700;
+    border-radius: 0.25rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+/* Print White-to-Dark Corporate Logo Inversion */
+.logo-print-dark {
+    filter: brightness(0) saturate(100%);
+}
+
+/* Print Rules */
+@media print {
+    .no-print,
+    #spbu-sidebar,
+    #spbu-topbar,
+    #spbu-backdrop,
+    #cmd-palette {
+        display: none !important;
+    }
+
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 10px !important;
+    }
+
+    #spbu-main-wrapper {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+
+    .erp-card {
+        border: 1px solid #94a3b8 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+}
