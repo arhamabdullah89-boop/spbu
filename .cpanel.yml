@@ -1,0 +1,24 @@
+---
+# =====================================================================
+# cPanel Git Version Control Auto-Deploy Configuration
+# PT. Suma Migas Mandiri - Sistem Manajemen & Akuntansi SPBU (CI4)
+#
+# PENTING:
+# 1. Sesuaikan DEPLOYPATH dengan lokasi folder CI4 live di cPanel Anda!
+#    Contoh: /home/sumt2112/spbu  atau  /home/sumt2112/public_html
+# 2. Deploy ini TIDAK menyentuh .env, vendor/, writable/uploads/,
+#    writable/session/, writable/logs/, maupun database MySQL live.
+# =====================================================================
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/sumt2112/public_html
+    - /bin/mkdir -p $DEPLOYPATH $DEPLOYPATH/public
+    # Salin hanya kode aplikasi & aset publik (lindungi .env, vendor, uploads, dll.)
+    - /bin/cp -rf app $DEPLOYPATH/
+    - /bin/cp -rf public/assets $DEPLOYPATH/public/
+    - /bin/cp -f public/index.php $DEPLOYPATH/public/
+    - /bin/cp -f public/.htaccess $DEPLOYPATH/public/
+    - /bin/cp -f composer.json composer.lock spark preload.php $DEPLOYPATH/
+    # Pastikan direktori writable yang dibutuhkan selalu ada
+    - /bin/mkdir -p $DEPLOYPATH/writable/cache $DEPLOYPATH/writable/logs $DEPLOYPATH/writable/session $DEPLOYPATH/writable/uploads/nota $DEPLOYPATH/writable/uploads/bukti_so $DEPLOYPATH/writable/uploads/bukti_lo $DEPLOYPATH/writable/uploads/foto_meter $DEPLOYPATH/writable/uploads/bukti_nontunai
+    - /bin/chmod -R 755 $DEPLOYPATH/writable
