@@ -52,16 +52,27 @@
             </div>
             <div>
                 <label class="erp-label">Produk BBM</label>
-                <select name="nama_produk" required class="erp-select">
+                <select name="nama_produk" id="nama_produk" required onchange="onProdukChange()" class="erp-select">
                     <?php if (! empty($produkList)): ?>
-                        <?php foreach ($produkList as $p): ?>
-                            <option value="<?= esc($p['nama_produk']) ?>"><?= esc($p['nama_produk']) ?></option>
+                        <?php $selectedProduk = old('nama_produk') ?? ''; ?>
+                        <?php foreach ($produkList as $p):
+                            $pJual   = (float) ($p['harga_jual'] ?? 0);
+                            $pBeli   = (float) ($p['harga_beli'] ?? 0);
+                            $pMargin = ($pBeli > 0 && $pJual > $pBeli) ? round($pJual - $pBeli, 2) : 0;
+                        ?>
+                            <option value="<?= esc($p['nama_produk']) ?>"
+                                data-margin="<?= esc((string) $pMargin) ?>"
+                                data-beli="<?= esc((string) $pBeli) ?>"
+                                data-jual="<?= esc((string) $pJual) ?>"
+                                <?= strcasecmp($selectedProduk, (string) $p['nama_produk']) === 0 ? 'selected' : '' ?>>
+                                <?= esc($p['nama_produk']) ?><?= $pMargin > 0 ? ' (Margin ' . num($pMargin) . '/L)' : '' ?>
+                            </option>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <option value="Pertalite">Pertalite</option>
-                        <option value="Bio Solar">Bio Solar</option>
-                        <option value="Pertamax">Pertamax</option>
-                        <option value="Dexlite">Dexlite</option>
+                        <option value="Pertalite" data-margin="0">Pertalite</option>
+                        <option value="Bio Solar" data-margin="0">Bio Solar</option>
+                        <option value="Pertamax" data-margin="0">Pertamax</option>
+                        <option value="Dexlite" data-margin="0">Dexlite</option>
                     <?php endif; ?>
                 </select>
             </div>
@@ -91,9 +102,9 @@
             <div>
                 <div class="flex items-center justify-between mb-0.5">
                     <label class="erp-label mb-0 text-amber-700">Pot. Margin (Rp)</label>
-                    <button type="button" onclick="isiMarginOtomatis(320)" class="text-[9px] px-1.5 py-px rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold hover:bg-amber-200">Auto 320/L</button>
+                    <button type="button" id="btn_auto_margin" onclick="isiMarginOtomatis()" class="text-[9px] px-1.5 py-px rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold hover:bg-amber-200">Auto/L</button>
                 </div>
-                <input type="number" step="0.01" min="0" name="potongan_margin" id="potongan_margin" value="<?= esc(old('potongan_margin') ?? '0') ?>" oninput="hitungTotal()" class="erp-input font-mono border-amber-300 bg-amber-50/40">
+                <input type="number" step="0.01" min="0" name="potongan_margin" id="potongan_margin" value="<?= esc(old('potongan_margin') ?? '0') ?>" oninput="autoMarginActive = false; hitungTotal();" class="erp-input font-mono border-amber-300 bg-amber-50/40">
             </div>
         </div>
 
@@ -202,14 +213,62 @@
 
 <?= $this->section('scripts') ?>
 <script>
+let autoMarginActive = false;
+
+function getSelectedMargin() {
+    const sel = document.getElementById('nama_produk');
+    if (!sel || !sel.options.length) return { rate: 0, nama: '' };
+    const opt = sel.options[sel.selectedIndex];
+    return {
+        rate: parseFloat(opt?.dataset?.margin || '0') || 0,
+        nama: opt?.value || ''
+    };
+}
+
+function updateAutoMarginButton() {
+    const btn = document.getElementById('btn_auto_margin');
+    if (!btn) return;
+    const { rate, nama } = getSelectedMargin();
+    if (rate > 0) {
+        btn.textContent = 'Auto ' + rate.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '/L';
+        btn.title = 'Hitung otomatis potongan margin ' + nama + ' (Rp ' + rate.toLocaleString('id-ID') + '/Liter) dari Master Produk';
+        btn.className = 'text-[9px] px-1.5 py-px rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold hover:bg-amber-200';
+    } else {
+        btn.textContent = 'Margin 0/L';
+        btn.title = 'Harga Beli ' + nama + ' belum diset di Master Produk';
+        btn.className = 'text-[9px] px-1.5 py-px rounded bg-slate-100 text-slate-500 border border-slate-300 font-bold hover:bg-slate-200';
+    }
+}
+
+function onProdukChange() {
+    updateAutoMarginButton();
+    if (autoMarginActive) {
+        const kl = parseFloat(document.getElementById('vol_kl').value) || 0;
+        const { rate } = getSelectedMargin();
+        if (kl > 0 && rate > 0) {
+            document.getElementById('potongan_margin').value = Math.round(kl * 1000 * rate);
+        } else {
+            autoMarginActive = false;
+        }
+    }
+    hitungTotal();
+}
+
 function hitungTotal() {
     const kl  = parseFloat(document.getElementById('vol_kl').value) || 0;
     const dpp = parseFloat(document.getElementById('dpp').value) || 0;
     const ppn = parseFloat(document.getElementById('ppn').value) || 0;
     const pbb = parseFloat(document.getElementById('pbbkb').value) || 0;
     const pph = parseFloat(document.getElementById('pph22').value) || 0;
-    const pot = parseFloat(document.getElementById('potongan_margin').value) || 0;
 
+    if (autoMarginActive) {
+        const { rate } = getSelectedMargin();
+        if (rate > 0) {
+            document.getElementById('potongan_margin').value = Math.round(kl * 1000 * rate);
+        }
+    }
+
+    const pot = parseFloat(document.getElementById('potongan_margin').value) || 0;
     const liter = Math.round(kl * 1000);
     document.getElementById('vol_liter_hint').textContent = liter.toLocaleString('id-ID') + ' L';
 
@@ -217,17 +276,26 @@ function hitungTotal() {
     document.getElementById('tampil_total_va').textContent = 'Rp ' + totalVa.toLocaleString('id-ID');
 }
 
-function isiMarginOtomatis(rate) {
+function isiMarginOtomatis() {
     const kl = parseFloat(document.getElementById('vol_kl').value) || 0;
     const liter = kl * 1000;
     if (liter <= 0) {
         alert('Isi Volume (KL) terlebih dahulu!');
         return;
     }
+    const { rate, nama } = getSelectedMargin();
+    if (rate <= 0) {
+        alert('Margin untuk produk ' + nama + ' belum diatur di Master Produk (Harga Beli masih Rp 0). Silakan isi manual atau lengkapi di Pengaturan → Master Produk.');
+        return;
+    }
+    autoMarginActive = true;
     document.getElementById('potongan_margin').value = Math.round(liter * rate);
     hitungTotal();
 }
 
-window.addEventListener('DOMContentLoaded', hitungTotal);
+window.addEventListener('DOMContentLoaded', () => {
+    updateAutoMarginButton();
+    hitungTotal();
+});
 </script>
 <?= $this->endSection() ?>
