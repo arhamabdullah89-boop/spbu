@@ -34,17 +34,21 @@
         <?= csrf_field() ?>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div>
-                <label class="erp-label">Tanggal Terima / Bongkar</label>
-                <input type="date" name="tanggal_terima" value="<?= esc(old('tanggal_terima') ?? date('Y-m-d')) ?>" required class="erp-input">
+                <label class="erp-label">Tanggal &amp; Jam Terima (WITA)</label>
+                <div class="grid grid-cols-[1fr_92px] gap-1.5">
+                    <input type="date" name="tanggal_terima" value="<?= esc(old('tanggal_terima') ?? date('Y-m-d')) ?>" required class="erp-input">
+                    <input type="time" name="jam_terima" value="<?= esc(old('jam_terima') ?? date('H:i')) ?>" required class="erp-input font-mono" title="Jam tiba / bongkar mobil tangki">
+                </div>
             </div>
             <div>
                 <label class="erp-label">Nomor SO Referensi</label>
-                <input type="text" name="nomor_so" list="so_datalist" value="<?= esc(old('nomor_so') ?? '') ?>" placeholder="Ketik / pilih No. SO..." required class="erp-input font-mono">
+                <input type="text" name="nomor_so" id="input_nomor_so" list="so_datalist" value="<?= esc(old('nomor_so') ?? '') ?>" placeholder="Ketik / pilih No. SO..." required oninput="updateSoHint()" class="erp-input font-mono">
                 <datalist id="so_datalist">
                     <?php foreach ($soList as $so): ?>
-                        <option value="<?= esc($so['nomor_so']) ?>"><?= esc($so['nama_produk']) ?> (<?= num($so['volume_kl'], 2) ?> KL)</option>
+                        <option value="<?= esc($so['nomor_so']) ?>"><?= esc($so['nama_produk']) ?> — Order <?= num($so['volume_kl'], 2) ?> KL | Sisa <?= num($so['sisa_kl'], 2) ?> KL</option>
                     <?php endforeach; ?>
                 </datalist>
+                <div id="so_quota_hint" class="mt-0.5 text-[9.5px] text-slate-500"></div>
             </div>
             <div>
                 <label class="erp-label">Nomor LO / Surat Jalan</label>
@@ -111,7 +115,7 @@
             <thead>
                 <tr>
                     <th class="text-center">No</th>
-                    <th class="text-left">Tanggal</th>
+                    <th class="text-left">Tanggal / Jam</th>
                     <th class="text-left">Nomor SO</th>
                     <th class="text-left">Nomor LO</th>
                     <th class="text-left">No. Polisi</th>
@@ -131,7 +135,14 @@
                     <?php foreach ($loList as $i => $r): ?>
                     <tr>
                         <td class="text-center font-mono text-slate-400"><?= $i + 1 ?></td>
-                        <td class="font-mono whitespace-nowrap"><?= esc(tgl_id($r['tanggal_terima'])) ?></td>
+                        <td class="font-mono whitespace-nowrap">
+                            <div><?= esc(tgl_id($r['tanggal_terima'])) ?></div>
+                            <?php if (! empty($r['jam_terima'])): ?>
+                                <div class="text-[9.5px] font-semibold text-sky-700"><?= esc(substr((string) $r['jam_terima'], 0, 5)) ?> WITA</div>
+                            <?php else: ?>
+                                <div class="text-[9.5px] text-slate-400">-</div>
+                            <?php endif; ?>
+                        </td>
                         <td class="font-mono text-slate-600"><?= esc($r['nomor_so']) ?></td>
                         <td class="font-mono font-bold text-slate-900"><?= esc($r['nomor_lo']) ?></td>
                         <td class="font-mono font-semibold"><?= esc($r['nomor_polisi']) ?></td>
@@ -168,10 +179,51 @@
 
 <?= $this->section('scripts') ?>
 <script>
+const SO_ITEMS = <?= json_encode(array_map(static fn ($s) => [
+    'nomor_so'    => (string) $s['nomor_so'],
+    'nama_produk' => (string) $s['nama_produk'],
+    'volume_kl'   => (float) $s['volume_kl'],
+    'sisa_kl'     => (float) $s['sisa_kl'],
+], $soList), JSON_UNESCAPED_UNICODE) ?>;
+
 function updateLiter() {
     const kl = parseFloat(document.getElementById('vol_kl')?.value) || 0;
     document.getElementById('vol_liter_preview').textContent = Math.round(kl * 1000).toLocaleString('id-ID') + ' Liter';
 }
-window.addEventListener('DOMContentLoaded', updateLiter);
+
+function updateSoHint() {
+    const val = (document.getElementById('input_nomor_so')?.value || '').trim();
+    const hint = document.getElementById('so_quota_hint');
+    if (!hint) return;
+    if (!val) {
+        hint.textContent = '';
+        return;
+    }
+    const matches = SO_ITEMS.filter(item => item.nomor_so.toLowerCase() === val.toLowerCase());
+    if (matches.length === 0) {
+        hint.textContent = 'No. SO belum tercatat di penebusan.';
+        hint.className = 'mt-0.5 text-[9.5px] text-amber-600';
+        return;
+    }
+    hint.textContent = matches.map(m => `${m.nama_produk}: sisa ${m.sisa_kl.toLocaleString('id-ID', { maximumFractionDigits: 2 })} / ${m.volume_kl.toLocaleString('id-ID', { maximumFractionDigits: 2 })} KL`).join(' • ');
+    hint.className = 'mt-0.5 text-[9.5px] font-semibold text-sky-700';
+
+    if (matches.length === 1) {
+        const prodSelect = document.querySelector('select[name="nama_produk"]');
+        if (prodSelect) {
+            for (const opt of prodSelect.options) {
+                if (opt.value.toLowerCase() === matches[0].nama_produk.toLowerCase()) {
+                    prodSelect.value = opt.value;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    updateLiter();
+    updateSoHint();
+});
 </script>
 <?= $this->endSection() ?>

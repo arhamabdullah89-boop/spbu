@@ -34,13 +34,16 @@
 <div class="erp-card">
     <div class="erp-card-header">
         <h2 class="text-xs font-bold text-slate-800">Form Input Penebusan SO Baru</h2>
-        <span class="erp-badge bg-emerald-50 text-emerald-700 border border-emerald-200">SERVER-VERIFIED TOTAL</span>
+        <div class="flex items-center gap-1.5">
+            <span class="erp-badge bg-sky-50 text-sky-700 border border-sky-200">1 SO BISA &gt;1 PRODUK</span>
+            <span class="erp-badge bg-emerald-50 text-emerald-700 border border-emerald-200">SERVER-VERIFIED TOTAL</span>
+        </div>
     </div>
     <form method="POST" action="<?= site_url('logistik/pembelian/simpan') ?>" enctype="multipart/form-data" class="p-3 space-y-3">
         <?= csrf_field() ?>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div>
-                <label class="erp-label">Nomor SO Pertamina</label>
+                <label class="erp-label">Nomor SO Pertamina <span class="text-[9px] text-slate-400 font-normal">(boleh sama jika beda produk)</span></label>
                 <input type="text" name="nomor_so" value="<?= esc(old('nomor_so') ?? '') ?>" placeholder="SO-XXXX..." required class="erp-input font-mono">
             </div>
             <div>
@@ -142,7 +145,23 @@
                     <?php foreach ($soList as $i => $row): ?>
                     <tr>
                         <td class="text-center font-mono text-slate-400"><?= $i + 1 ?></td>
-                        <td class="font-mono font-bold text-slate-900 whitespace-nowrap"><?= esc($row['nomor_so']) ?></td>
+                        <td class="font-mono font-bold text-slate-900 whitespace-nowrap">
+                            <?= esc($row['nomor_so']) ?>
+                            <?php
+                                $terimaKl = ((float) ($row['terima_liter'] ?? 0)) / 1000;
+                                $volKl    = (float) $row['volume_kl'];
+                                $jmlLo    = (int) ($row['jml_lo'] ?? 0);
+                            ?>
+                            <div class="mt-0.5 font-sans font-semibold text-[9px]">
+                                <?php if ($terimaKl <= 0): ?>
+                                    <span class="text-slate-400">Belum bongkar</span>
+                                <?php elseif ($terimaKl + 0.001 < $volKl): ?>
+                                    <span class="text-amber-700">Bongkar <?= num($terimaKl, 2) ?>/<?= num($volKl, 2) ?> KL (<?= $jmlLo ?>x LO)</span>
+                                <?php else: ?>
+                                    <span class="text-emerald-700">Selesai (<?= $jmlLo ?>x LO)</span>
+                                <?php endif; ?>
+                            </div>
+                        </td>
                         <td class="font-mono whitespace-nowrap"><?= esc(tgl_id($row['tanggal_tebus'])) ?></td>
                         <td class="font-semibold text-sky-700"><?= esc($row['nama_produk']) ?></td>
                         <td class="text-right font-mono"><?= num($row['volume_kl'], 2) ?></td>

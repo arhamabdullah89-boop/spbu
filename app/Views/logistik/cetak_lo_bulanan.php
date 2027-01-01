@@ -30,6 +30,7 @@
             <tr>
                 <th class="border border-slate-300 text-center">No</th>
                 <th class="border border-slate-300 text-left">Tanggal</th>
+                <th class="border border-slate-300 text-center">Jam</th>
                 <th class="border border-slate-300 text-left">Nomor SO</th>
                 <th class="border border-slate-300 text-left">Nomor LO</th>
                 <th class="border border-slate-300 text-left">No. Polisi</th>
@@ -42,12 +43,13 @@
         </thead>
         <tbody>
             <?php if (empty($rows)): ?>
-                <tr><td colspan="10" class="border border-slate-300 text-center text-slate-400 py-5">Tidak ada data penerimaan LO pada periode ini.</td></tr>
+                <tr><td colspan="11" class="border border-slate-300 text-center text-slate-400 py-5">Tidak ada data penerimaan LO pada periode ini.</td></tr>
             <?php else: ?>
                 <?php foreach ($rows as $i => $r): ?>
                 <tr>
                     <td class="border border-slate-300 text-center font-mono"><?= $i + 1 ?></td>
                     <td class="border border-slate-300 font-mono whitespace-nowrap"><?= esc(tgl_id($r['tanggal_terima'])) ?></td>
+                    <td class="border border-slate-300 font-mono text-center whitespace-nowrap"><?= ! empty($r['jam_terima']) ? esc(substr((string) $r['jam_terima'], 0, 5)) : '-' ?></td>
                     <td class="border border-slate-300 font-mono"><?= esc($r['nomor_so']) ?></td>
                     <td class="border border-slate-300 font-mono font-bold"><?= esc($r['nomor_lo']) ?></td>
                     <td class="border border-slate-300 font-mono"><?= esc($r['nomor_polisi']) ?></td>
@@ -62,7 +64,7 @@
         </tbody>
         <tfoot class="bg-slate-900 text-white">
             <tr>
-                <td colspan="6" class="border border-slate-700 text-right uppercase text-[10px]">TOTAL PENERIMAAN BBM UNIT INI:</td>
+                <td colspan="7" class="border border-slate-700 text-right uppercase text-[10px]">TOTAL PENERIMAAN BBM UNIT INI:</td>
                 <td class="border border-slate-700 text-right font-mono text-sky-300"><?= num($totKl, 2) ?> KL</td>
                 <td class="border border-slate-700 text-right font-mono text-emerald-300"><?= num($totLiter) ?> L</td>
                 <td colspan="2" class="border border-slate-700"></td>

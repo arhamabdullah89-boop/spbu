@@ -200,11 +200,11 @@ class LaporanController extends BaseController
                    COALESCE(pb.total_dibongkar, 0) AS total_dibongkar
             FROM pembelian_so so
             LEFT JOIN (
-                SELECT nomor_so, SUM(volume_liter) AS total_dibongkar
+                SELECT nomor_so, nama_produk, SUM(volume_liter) AS total_dibongkar
                 FROM penerimaan_bbm
                 WHERE id_spbu = ? AND tanggal_terima <= ?
-                GROUP BY nomor_so
-            ) pb ON so.nomor_so = pb.nomor_so
+                GROUP BY nomor_so, nama_produk
+            ) pb ON so.nomor_so = pb.nomor_so AND so.nama_produk = pb.nama_produk
             WHERE so.id_spbu = ? AND so.tanggal_tebus <= ?
             ORDER BY so.tanggal_tebus DESC, so.id DESC
         ", [$spbuId, $tglSelesai, $spbuId, $tglSelesai])->getResultArray();

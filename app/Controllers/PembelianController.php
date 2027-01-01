@@ -23,14 +23,37 @@ class PembelianController extends BaseController
             ->get()
             ->getResultArray();
 
+        $loAggRows = $this->db->query("
+            SELECT nomor_so, nama_produk, SUM(volume_liter) AS total_terima, COUNT(*) AS jml_lo
+            FROM penerimaan_bbm
+            WHERE id_spbu = ?
+            GROUP BY nomor_so, nama_produk
+        ", [$spbuId])->getResultArray();
+
+        $loMap = [];
+        foreach ($loAggRows as $agg) {
+            $key = $agg['nomor_so'] . '||' . strtoupper(trim((string) $agg['nama_produk']));
+            $loMap[$key] = [
+                'total_terima' => (float) $agg['total_terima'],
+                'jml_lo'       => (int) $agg['jml_lo'],
+            ];
+        }
+
         $totLiter = 0.0;
         $totBayar = 0.0;
         $totPajak = 0.0;
-        foreach ($soList as $s) {
+        foreach ($soList as &$s) {
             $totLiter += (float) $s['volume_liter'];
             $totBayar += (float) $s['total_bayar'];
             $totPajak += (float) $s['ppn'] + (float) $s['pbbkb'] + (float) ($s['pph22'] ?? 0);
+
+            $key = $s['nomor_so'] . '||' . strtoupper(trim((string) $s['nama_produk']));
+            $terima = $loMap[$key]['total_terima'] ?? 0.0;
+            $s['terima_liter'] = $terima;
+            $s['sisa_liter']   = max(0.0, (float) $s['volume_liter'] - $terima);
+            $s['jml_lo']       = $loMap[$key]['jml_lo'] ?? 0;
         }
+        unset($s);
 
         return view('logistik/pembelian', $this->viewData('Penebusan SO Pertamina', 'pembelian', [
             'produkList' => $produkList,
@@ -58,10 +81,14 @@ class PembelianController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Nomor SO, tanggal tebus, produk, dan volume KL (> 0) wajib diisi.');
         }
 
-        // Duplicate SO check
-        $exists = $this->db->table('pembelian_so')->where('nomor_so', $nomorSo)->countAllResults();
+        // Duplicate SO check: allow same nomor_so across different products within the same SPBU
+        $exists = $this->db->table('pembelian_so')
+            ->where('id_spbu', $spbuId)
+            ->where('nomor_so', $nomorSo)
+            ->where('nama_produk', $namaProduk)
+            ->countAllResults();
         if ($exists > 0) {
-            return redirect()->back()->withInput()->with('error', "Gagal menyimpan: Nomor SO '{$nomorSo}' sudah pernah terdaftar.");
+            return redirect()->back()->withInput()->with('error', "Gagal menyimpan: Nomor SO '{$nomorSo}' untuk produk '{$namaProduk}' sudah pernah terdaftar pada unit ini. (Jika 1 SO berisi produk berbeda, pilih produk lainnya.)");
         }
 
         // Security: always recompute volume_liter and total_bayar server-side!
@@ -101,7 +128,7 @@ class PembelianController extends BaseController
             "[Unit {$spbuId}] Tebus SO {$nomorSo} ({$namaProduk}, {$volumeKl} KL) Total VA: " . rp($totalBayar)
         );
 
-        return redirect()->to('/logistik/pembelian')->with('success', "Penebusan SO {$nomorSo} berhasil dicatat (Total VA: " . rp($totalBayar) . ').');
+        return redirect()->to('/logistik/pembelian')->with('success', "Penebusan SO {$nomorSo} ({$namaProduk}) berhasil dicatat (Total VA: " . rp($totalBayar) . ').');
     }
 
     public function hapus(int $id): RedirectResponse
@@ -117,14 +144,15 @@ class PembelianController extends BaseController
             return redirect()->back()->with('error', 'Data SO tidak ditemukan pada unit aktif.');
         }
 
-        // Referential integrity check against penerimaan_bbm
+        // Referential integrity check against penerimaan_bbm per SO + product
         $usedCount = $this->db->table('penerimaan_bbm')
             ->where('id_spbu', $spbuId)
             ->where('nomor_so', $row['nomor_so'])
+            ->where('nama_produk', $row['nama_produk'])
             ->countAllResults();
 
         if ($usedCount > 0) {
-            return redirect()->back()->with('error', "SO {$row['nomor_so']} sudah memiliki {$usedCount} data penerimaan LO. Hapus LO terkait terlebih dahulu.");
+            return redirect()->back()->with('error', "SO {$row['nomor_so']} ({$row['nama_produk']}) sudah memiliki {$usedCount} data penerimaan LO. Hapus LO terkait terlebih dahulu.");
         }
 
         if (! empty($row['bukti_file'])) {

@@ -144,11 +144,11 @@ class DashboardController extends BaseController
                 COALESCE(pb.dibongkar, 0) AS dibongkar
             FROM pembelian_so so
             LEFT JOIN (
-                SELECT nomor_so, SUM(volume_liter) AS dibongkar
+                SELECT nomor_so, nama_produk, SUM(volume_liter) AS dibongkar
                 FROM penerimaan_bbm
                 WHERE id_spbu = ?
-                GROUP BY nomor_so
-            ) pb ON so.nomor_so = pb.nomor_so
+                GROUP BY nomor_so, nama_produk
+            ) pb ON so.nomor_so = pb.nomor_so AND so.nama_produk = pb.nama_produk
             WHERE so.id_spbu = ?
             HAVING (so.volume_liter - dibongkar) > 0
             ORDER BY so.tanggal_tebus DESC, so.id DESC
